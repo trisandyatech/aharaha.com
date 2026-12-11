@@ -263,7 +263,7 @@ h2.title em{font-style:italic;color:var(--green)}
 .fgrid4{display:grid;grid-template-columns:1.5fr 1fr 1fr 1.3fr;gap:3rem}
 .footer .logo{color:#fff}
 .footer .tag{font-family:var(--serif);font-style:italic;font-size:1.25rem;color:#C9D9AE;line-height:1.4;margin:1.6rem 0 1rem;max-width:20ch}
-.footer p.about{max-width:42ch;line-height:1.7}
+.footer p.foot-about{max-width:42ch;line-height:1.7}
 .footer h4{font-family:var(--sans);font-size:.74rem;letter-spacing:.2em;text-transform:uppercase;color:#B9CC9E;font-weight:700;margin-bottom:1.3rem}
 .footer li{margin-bottom:.7rem}
 .footer a{transition:color .3s}
