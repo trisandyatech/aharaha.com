@@ -1,404 +1,142 @@
-// Initialize when DOM is loaded
-document.addEventListener("DOMContentLoaded", function () {
-  // Initialize Lucide icons
-  lucide.createIcons();
+/* =====================================================================
+   EDITABLE CONFIG — update these without touching the rest of the code
+   ===================================================================== */
+const CONFIG = {
+  // To enable live form delivery, set this to an endpoint that accepts a JSON POST
+  // (e.g. Formspree, Web3Forms, a Cloudflare Worker or your own API).
+  // While empty, "Submit Enquiry" opens the visitor's email app, pre-filled to emailTo.
+  formEndpoint: "",
+  emailTo: "contact@aharaha.com"
+};
 
-  // Initialize all functionality
-  initSmoothScrolling();
-  initScrollAnimations();
-  initContactForm();
-  initMobileMenu();
-  initNavbarScroll();
+/* ===================================================================== */
+(function () {
+  "use strict";
+  const $ = (s, r = document) => r.querySelector(s);
+  const $$ = (s, r = document) => Array.from(r.querySelectorAll(s));
+  const reduce = matchMedia("(prefers-reduced-motion: reduce)").matches;
+  const esc = s => String(s).replace(/[&<>"']/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
+  const slug = s => s.toLowerCase().replace(/[^a-z0-9]+/g, "-").replace(/^-|-$/g, "");
 
-  console.log("Aharaha website initialized successfully");
-});
+  $("#yr").textContent = new Date().getFullYear();
 
-// Smooth scrolling for navigation links
-function initSmoothScrolling() {
-  const navLinks = document.querySelectorAll('a[href^="#"]');
+  /* ---------- nav ---------- */
+  const nav = $("#nav"), burger = $("#burger");
+  const onScroll = () => nav.classList.toggle("solid", scrollY > 40);
+  addEventListener("scroll", onScroll, { passive: true }); onScroll();
 
-  navLinks.forEach((link) => {
-    link.addEventListener("click", function (e) {
-      e.preventDefault();
+  function setMenu(open) {
+    document.body.classList.toggle("menu-open", open);
+    nav.classList.toggle("menu-open", open);
+    document.body.style.overflow = open ? "hidden" : "";
+    burger.setAttribute("aria-expanded", open);
+    burger.setAttribute("aria-label", open ? "Close menu" : "Open menu");
+  }
+  burger.addEventListener("click", () => setMenu(!nav.classList.contains("menu-open")));
+  $$("#navlinks a").forEach(a => a.addEventListener("click", () => setMenu(false)));
+  addEventListener("keydown", e => { if (e.key === "Escape") setMenu(false); });
+  matchMedia("(min-width: 961px)").addEventListener("change", e => { if (e.matches) setMenu(false); });
 
-      const targetId = this.getAttribute("href");
-      const targetSection = document.querySelector(targetId);
+  /* active link highlight */
+  const links = $$("#navlinks a:not(.btn)");
+  const secs = links.map(a => $(a.getAttribute("href"))).filter(Boolean);
+  const spy = new IntersectionObserver(es => es.forEach(e => {
+    if (e.isIntersecting) links.forEach(a => a.classList.toggle("active", a.getAttribute("href") === "#" + e.target.id));
+  }), { rootMargin: "-45% 0px -50% 0px" });
+  secs.forEach(s => spy.observe(s));
 
-      if (targetSection) {
-        const navHeight = document.querySelector(".nav").offsetHeight;
-        const targetPosition = targetSection.offsetTop - navHeight - 20;
-
-        window.scrollTo({
-          top: targetPosition,
-          behavior: "smooth",
-        });
-
-        // Close mobile menu if open
-        const mobileMenu = document.querySelector(".nav-links");
-        if (mobileMenu.classList.contains("mobile-active")) {
-          mobileMenu.classList.remove("mobile-active");
-        }
-      }
+  /* ---------- catalogue ---------- */
+  const grid = $("#productGrid"), filters = $("#filters"), sel = $("#f-product");
+  filters.addEventListener("click", e => {
+    const b = e.target.closest(".chip"); if (!b) return;
+    $$(".chip", filters).forEach(c => c.setAttribute("aria-pressed", c === b));
+    let n = 0;
+    $$(".pcard", grid).forEach(card => {
+      const show = b.dataset.cat === "all" || card.dataset.cat === b.dataset.cat;
+      card.hidden = !show;
+      if (show) { card.style.animationDelay = (n++ * 60) + "ms"; card.style.animationName = "none"; void card.offsetWidth; card.style.animationName = ""; }
     });
   });
-}
 
-// Function to scroll to a specific section (used by buttons)
-function scrollToSection(sectionId) {
-  const targetSection = document.getElementById(sectionId);
-  if (targetSection) {
-    const navHeight = document.querySelector(".nav").offsetHeight;
-    const targetPosition = targetSection.offsetTop - navHeight - 20;
+  // Build the form dropdown and footer list from the product cards in the HTML.
+  const names = $$(".pcard h3", grid).map(h => h.textContent.trim());
+  sel.innerHTML = '<option value="">Select a product…</option>' + names.map(n => `<option>${esc(n)}</option>`).join("") +
+    '<option>Other coir products</option><option>Not sure yet / need advice</option>';
+  $("#footProducts").innerHTML = names.slice(0, 6).map(n => `<li><a href="#products">${esc(n)}</a></li>`).join("") + '<li><a href="#products">View all products</a></li>';
 
-    window.scrollTo({
-      top: targetPosition,
-      behavior: "smooth",
-    });
+  function pick(value, msg) {
+    sel.value = value;
+    if (msg && !$("#f-msg").value) $("#f-msg").value = msg;
+    $("#contact").scrollIntoView({ behavior: reduce ? "auto" : "smooth" });
+    setTimeout(() => $("#f-name").focus({ preventScroll: true }), reduce ? 0 : 700);
   }
-}
-
-// Scroll animations
-function initScrollAnimations() {
-  const animatedElements = document.querySelectorAll(
-    ".model-card, .impact-card, .tech-feature, .point, .contact-item"
-  );
-
-  // Add scroll-animate class to elements
-  animatedElements.forEach((element) => {
-    element.classList.add("scroll-animate");
+  grid.addEventListener("click", e => {
+    const b = e.target.closest("[data-product]"); if (!b) return;
+    pick(b.dataset.product, "I would like a quote for " + b.dataset.product + ". ");
   });
+  $("[data-partner]").addEventListener("click", () => { if (!$("#f-msg").value) $("#f-msg").value = "I am interested in becoming a business partner. "; });
 
-  const observer = new IntersectionObserver(
-    (entries) => {
-      entries.forEach((entry) => {
-        if (entry.isIntersecting) {
-          entry.target.classList.add("animate");
-        }
-      });
-    },
-    {
-      threshold: 0.1,
-      rootMargin: "0px 0px -50px 0px",
-    }
-  );
+  /* ---------- scroll reveal ---------- */
+  const rev = $$(".reveal");
+  if ("IntersectionObserver" in window && !reduce) {
+    const io = new IntersectionObserver(es => es.forEach(e => { if (e.isIntersecting) { e.target.classList.add("in"); io.unobserve(e.target); } }), { threshold: .12, rootMargin: "0px 0px -40px 0px" });
+    rev.forEach(el => io.observe(el));
+  } else rev.forEach(el => el.classList.add("in"));
 
-  animatedElements.forEach((element) => {
-    observer.observe(element);
+  /* ---------- enquiry form ---------- */
+  const form = $("#enquiryForm"), status = $("#formStatus"), btn = $("#submitBtn");
+  const rules = {
+    name: v => v.trim().length >= 2 || "Please enter your full name.",
+    email: v => /^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(v.trim()) || "Please enter a valid email address.",
+    phone: v => !v.trim() || /^[+()\-.\s\d]{7,20}$/.test(v.trim()) || "Please enter a valid phone number.",
+    country: v => v.trim().length >= 2 || "Please enter your country.",
+    product: v => !!v || "Please choose a product.",
+    message: v => v.trim().length >= 10 || "Please tell us a little more (at least 10 characters)."
+  };
+  function check(input) {
+    const r = rules[input.name]; if (!r) return true;
+    const res = r(input.value), field = input.closest(".field"), err = $(".err", field);
+    const ok = res === true;
+    field.classList.toggle("bad", !ok);
+    input.setAttribute("aria-invalid", !ok);
+    err.textContent = ok ? "" : res;
+    return ok;
+  }
+  $$("input,select,textarea", form).forEach(i => {
+    i.addEventListener("blur", () => { if (i.value || i.closest(".field").classList.contains("bad")) check(i); });
+    i.addEventListener("input", () => { if (i.closest(".field").classList.contains("bad")) check(i); });
   });
-}
+  function show(kind, text) { status.className = "status show " + kind; status.textContent = text; }
 
-// Contact form handling
-function initContactForm() {
-  const form = document.getElementById("contactForm");
+  form.addEventListener("submit", async e => {
+    e.preventDefault();
+    status.className = "status";
+    const bad = $$("input,select,textarea", form).filter(i => !check(i));
+    if (bad.length) { bad[0].focus(); show("fail", "Please correct the highlighted fields and try again."); return; }
+    const data = Object.fromEntries(new FormData(form).entries());
+    if (data.website) return;           // honeypot: bots only
+    delete data.website;
 
-  if (form) {
-    form.addEventListener("submit", function (e) {
-      e.preventDefault();
-
-      // Get form data
-      const formData = new FormData(form);
-      const name = formData.get("name");
-      const email = formData.get("email");
-      const message = formData.get("message");
-
-      // Basic validation
-      if (!name || !email || !message) {
-        showNotification("Please fill in all fields.", "error");
-        return;
-      }
-
-      if (!isValidEmail(email)) {
-        showNotification("Please enter a valid email address.", "error");
-        return;
-      }
-
-      // Simulate form submission
-      console.log("Contact form submission:", { name, email, message });
-
-      // Show success message
-      showNotification(
-        "Thank you for your message! We'll get back to you soon.",
-        "success"
-      );
-
-      // Reset form
-      form.reset();
-    });
-  }
-}
-
-// Email validation
-function isValidEmail(email) {
-  const emailRegex = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
-  return emailRegex.test(email);
-}
-
-// Mobile menu functionality
-function initMobileMenu() {
-  const mobileMenuToggle = document.getElementById("mobileMenuToggle");
-  const navLinks = document.querySelector(".nav-links");
-
-  if (mobileMenuToggle && navLinks) {
-    mobileMenuToggle.addEventListener("click", function () {
-      navLinks.classList.toggle("mobile-active");
-
-      // Toggle icon
-      const icon = this.querySelector("i");
-      if (navLinks.classList.contains("mobile-active")) {
-        icon.setAttribute("data-lucide", "x");
-      } else {
-        icon.setAttribute("data-lucide", "menu");
-      }
-
-      // Reinitialize icons
-      lucide.createIcons();
-    });
-
-    // Close mobile menu when clicking outside
-    document.addEventListener("click", function (e) {
-      if (
-        !mobileMenuToggle.contains(e.target) &&
-        !navLinks.contains(e.target)
-      ) {
-        navLinks.classList.remove("mobile-active");
-        const icon = mobileMenuToggle.querySelector("i");
-        icon.setAttribute("data-lucide", "menu");
-        lucide.createIcons();
-      }
-    });
-  }
-}
-
-// Navbar scroll effect
-function initNavbarScroll() {
-  const nav = document.querySelector(".nav");
-
-  window.addEventListener("scroll", function () {
-    if (window.scrollY > 100) {
-      nav.style.background = "rgba(255, 255, 255, 0.98)";
-      nav.style.boxShadow = "0 2px 20px rgba(0,0,0,0.1)";
+    if (CONFIG.formEndpoint) {
+      btn.disabled = true; show("info", "Sending your enquiry…");
+      try {
+        const res = await fetch(CONFIG.formEndpoint, { method: "POST", headers: { "Content-Type": "application/json", Accept: "application/json" }, body: JSON.stringify(data) });
+        if (!res.ok) throw new Error("HTTP " + res.status);
+        show("ok", "Thank you — your enquiry has been sent. We’ll be in touch soon.");
+        form.reset();
+        if (typeof gtag === "function") gtag("event", "generate_lead", { method: "enquiry_form" });
+      } catch (err) {
+        show("fail", "Sorry, we couldn’t send your enquiry. Please try again, or email " + CONFIG.emailTo + " directly.");
+      } finally { btn.disabled = false; }
     } else {
-      nav.style.background = "rgba(255, 255, 255, 0.95)";
-      nav.style.boxShadow = "none";
+      // No backend configured yet: hand off to the visitor's email client (nothing is claimed as sent).
+      const body = [
+        "Name: " + data.name, "Company: " + (data.company || "-"), "Email: " + data.email,
+        "Phone: " + (data.phone || "-"), "Country: " + data.country, "Product: " + data.product,
+        "Estimated requirement: " + (data.requirement || "-"), "", data.message
+      ].join("\n");
+      location.href = "mailto:" + CONFIG.emailTo + "?subject=" + encodeURIComponent("Enquiry: " + data.product) + "&body=" + encodeURIComponent(body);
+      show("info", "Your email app should now open with your enquiry pre-filled — please press send there. If nothing opens, write to " + CONFIG.emailTo + ".");
     }
   });
-}
-
-// Notification system
-function showNotification(message, type = "info") {
-  // Remove any existing notifications
-  const existingNotification = document.querySelector(".notification");
-  if (existingNotification) {
-    existingNotification.remove();
-  }
-
-  // Create notification element
-  const notification = document.createElement("div");
-  notification.className = `notification notification-${type}`;
-
-  // Set colors based on type
-  let backgroundColor, iconName;
-  switch (type) {
-    case "success":
-      backgroundColor = "#5BA566";
-      iconName = "check-circle";
-      break;
-    case "error":
-      backgroundColor = "#ef4444";
-      iconName = "alert-circle";
-      break;
-    default:
-      backgroundColor = "#3b82f6";
-      iconName = "info";
-  }
-
-  notification.innerHTML = `
-        <div class="notification-content">
-            <i data-lucide="${iconName}"></i>
-            <span>${message}</span>
-            <button class="notification-close">
-                <i data-lucide="x"></i>
-            </button>
-        </div>
-    `;
-
-  // Add styles
-  notification.style.cssText = `
-        position: fixed;
-        top: 20px;
-        right: 20px;
-        background: ${backgroundColor};
-        color: white;
-        padding: 16px 20px;
-        border-radius: 12px;
-        box-shadow: 0 10px 25px rgba(0,0,0,0.2);
-        z-index: 10000;
-        transform: translateX(100%);
-        transition: transform 0.3s ease;
-        backdrop-filter: blur(10px);
-        max-width: 400px;
-        font-family: 'Inter', sans-serif;
-    `;
-
-  // Style the content
-  const content = notification.querySelector(".notification-content");
-  content.style.cssText = `
-        display: flex;
-        align-items: center;
-        gap: 12px;
-    `;
-
-  // Style the close button
-  const closeBtn = notification.querySelector(".notification-close");
-  closeBtn.style.cssText = `
-        background: none;
-        border: none;
-        color: white;
-        cursor: pointer;
-        padding: 4px;
-        border-radius: 4px;
-        display: flex;
-        align-items: center;
-        justify-content: center;
-        margin-left: auto;
-        opacity: 0.8;
-        transition: opacity 0.2s ease;
-    `;
-
-  closeBtn.addEventListener("mouseenter", () => {
-    closeBtn.style.opacity = "1";
-  });
-
-  closeBtn.addEventListener("mouseleave", () => {
-    closeBtn.style.opacity = "0.8";
-  });
-
-  // Add to page
-  document.body.appendChild(notification);
-
-  // Initialize icons for the notification
-  lucide.createIcons();
-
-  // Animate in
-  setTimeout(() => {
-    notification.style.transform = "translateX(0)";
-  }, 100);
-
-  // Close button functionality
-  closeBtn.addEventListener("click", () => {
-    removeNotification(notification);
-  });
-
-  // Auto remove after 5 seconds
-  setTimeout(() => {
-    removeNotification(notification);
-  }, 5000);
-}
-
-function removeNotification(notification) {
-  if (notification && notification.parentNode) {
-    notification.style.transform = "translateX(100%)";
-    setTimeout(() => {
-      if (notification.parentNode) {
-        notification.parentNode.removeChild(notification);
-      }
-    }, 300);
-  }
-}
-
-// Add floating animation to certain elements
-document.addEventListener("DOMContentLoaded", function () {
-  const floatingElements = document.querySelectorAll(
-    ".tech-diagram .diagram-center, .circular-icon"
-  );
-
-  floatingElements.forEach((element, index) => {
-    element.style.animation = `float 3s ease-in-out infinite`;
-    element.style.animationDelay = `${index * 0.5}s`;
-  });
-});
-
-// Parallax effect for hero section
-window.addEventListener("scroll", function () {
-  const scrolled = window.pageYOffset;
-  const heroImage = document.querySelector(".hero-image");
-
-  if (heroImage) {
-    const speed = scrolled * 0.1;
-    heroImage.style.transform = `translateY(${speed}px)`;
-  }
-});
-
-// Add hover effects to cards
-document.addEventListener("DOMContentLoaded", function () {
-  const cards = document.querySelectorAll(
-    ".model-card, .impact-card, .tech-feature"
-  );
-
-  cards.forEach((card) => {
-    card.addEventListener("mouseenter", function () {
-      this.style.transform = "translateY(-8px) scale(1.02)";
-    });
-
-    card.addEventListener("mouseleave", function () {
-      this.style.transform = "translateY(0) scale(1)";
-    });
-  });
-});
-
-// CSS for mobile menu (added via JavaScript to avoid modifying CSS file)
-document.addEventListener("DOMContentLoaded", function () {
-  const style = document.createElement("style");
-  style.textContent = `
-        @media (max-width: 768px) {
-            .nav-links {
-                position: absolute;
-                top: 100%;
-                left: 0;
-                right: 0;
-                background: rgba(255, 255, 255, 0.98);
-                backdrop-filter: blur(10px);
-                flex-direction: column;
-                padding: 2rem;
-                box-shadow: 0 10px 25px rgba(0,0,0,0.1);
-                transform: translateY(-100%);
-                opacity: 0;
-                visibility: hidden;
-                transition: all 0.3s ease;
-            }
-            
-            .nav-links.mobile-active {
-                transform: translateY(0);
-                opacity: 1;
-                visibility: visible;
-            }
-            
-            .nav-links li {
-                margin-bottom: 1rem;
-            }
-            
-            .nav-links a {
-                font-size: 1.1rem;
-                padding: 0.5rem 0;
-                display: block;
-            }
-        }
-    `;
-  document.head.appendChild(style);
-});
-
-// Add CSS animation keyframes
-document.addEventListener("DOMContentLoaded", function () {
-  const style = document.createElement("style");
-  style.textContent = `
-        @keyframes float {
-            0%, 100% {
-                transform: translateY(0px);
-            }
-            50% {
-                transform: translateY(-10px);
-            }
-        }
-    `;
-  document.head.appendChild(style);
-});
+})();
