@@ -86,12 +86,9 @@ const CONFIG = {
   /* ---------- enquiry form ---------- */
   const form = $("#enquiryForm"), status = $("#formStatus"), btn = $("#submitBtn");
   const rules = {
-    name: v => v.trim().length >= 2 || "Please enter your full name.",
-    email: v => /^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(v.trim()) || "Please enter a valid email address.",
+    email: v => !v.trim() || /^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(v.trim()) || "Please enter a valid email address.",
     phone: v => !v.trim() || /^[+()\-.\s\d]{7,20}$/.test(v.trim()) || "Please enter a valid phone number.",
-    country: v => v.trim().length >= 2 || "Please enter your country.",
-    product: v => !!v || "Please choose a product.",
-    message: v => v.trim().length >= 10 || "Please tell us a little more (at least 10 characters)."
+    message: v => !!v.trim() || "Please enter your message."
   };
   function check(input) {
     const r = rules[input.name]; if (!r) return true;
@@ -131,11 +128,10 @@ const CONFIG = {
     } else {
       // No backend configured yet: hand off to the visitor's email client (nothing is claimed as sent).
       const body = [
-        "Name: " + data.name, "Company: " + (data.company || "-"), "Email: " + data.email,
-        "Phone: " + (data.phone || "-"), "Country: " + data.country, "Product: " + data.product,
-        "Estimated requirement: " + (data.requirement || "-"), "", data.message
+        "Name: " + (data.name || "-"), "Email: " + (data.email || "-"),
+        "Phone: " + (data.phone || "-"), "Product: " + (data.product || "-"), "", data.message
       ].join("\n");
-      location.href = "mailto:" + CONFIG.emailTo + "?subject=" + encodeURIComponent("Enquiry: " + data.product) + "&body=" + encodeURIComponent(body);
+      location.href = "mailto:" + CONFIG.emailTo + "?subject=" + encodeURIComponent(data.product ? "Enquiry: " + data.product : "Enquiry") + "&body=" + encodeURIComponent(body);
       show("info", "Your email app should now open with your enquiry pre-filled — please press send there. If nothing opens, write to " + CONFIG.emailTo + ".");
     }
   });

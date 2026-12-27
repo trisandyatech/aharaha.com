@@ -620,18 +620,15 @@
 
       <form class="form" id="enquiryForm" novalidate>
         <div class="fgrid">
-          <div class="field"><label for="f-name">Full Name <i>*</i></label><input id="f-name" name="name" type="text" autocomplete="name" required><span class="err"></span></div>
-          <div class="field"><label for="f-company">Company Name</label><input id="f-company" name="company" type="text" autocomplete="organization"><span class="err"></span></div>
-          <div class="field"><label for="f-email">Email Address <i>*</i></label><input id="f-email" name="email" type="email" autocomplete="email" required><span class="err"></span></div>
+          <div class="field"><label for="f-name">Full Name</label><input id="f-name" name="name" type="text" autocomplete="name"><span class="err"></span></div>
+          <div class="field"><label for="f-email">Email Address</label><input id="f-email" name="email" type="email" autocomplete="email"><span class="err"></span></div>
           <div class="field"><label for="f-phone">Phone Number</label><input id="f-phone" name="phone" type="tel" autocomplete="tel" placeholder="+country code"><span class="err"></span></div>
-          <div class="field"><label for="f-country">Country <i>*</i></label><input id="f-country" name="country" type="text" autocomplete="country-name" required><span class="err"></span></div>
-          <div class="field"><label for="f-product">Product Interested In <i>*</i></label><select id="f-product" name="product" required></select><span class="err"></span></div>
-          <div class="field full"><label for="f-qty">Estimated Requirement</label><input id="f-qty" name="requirement" type="text" placeholder="e.g. quantity, units or containers per month"><span class="err"></span></div>
+          <div class="field"><label for="f-product">Product Interested In</label><select id="f-product" name="product"></select><span class="err"></span></div>
           <div class="field full"><label for="f-msg">Message <i>*</i></label><textarea id="f-msg" name="message" required></textarea><span class="err"></span></div>
           <input class="hp" type="text" name="website" tabindex="-1" autocomplete="off" aria-hidden="true">
         </div>
         <div class="form-foot">
-          <small>Fields marked * are required. We’ll only use your details to respond to your enquiry.</small>
+          <small>Only the message is required. We’ll only use your details to respond to your enquiry.</small>
           <button class="btn btn-solid" type="submit" id="submitBtn">Submit Enquiry <svg class="icon"><use href="#i-arrow"/></svg></button>
         </div>
         <div class="status" id="formStatus" role="status" aria-live="polite"></div>
@@ -683,6 +680,6 @@
   </div>
 </footer>
 
-<script src="script.js?v=20261212" defer></script>
+<script src="script.js?v=20261227b" defer></script>
 </body>
 </html>
